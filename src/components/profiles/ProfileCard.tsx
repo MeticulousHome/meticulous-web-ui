@@ -62,7 +62,8 @@ export const ProfileArt = ({
 };
 
 // Choose the higher-contrast foreground for the profile's hex accent color.
-const accentForeground = (accent: string) => {
+// eslint-disable-next-line react-refresh/only-export-components
+export const accentForeground = (accent: string) => {
   const hex = accent.replace(/^#/, "");
   const expanded = hex.length === 3 ? hex.replace(/./g, "$&$&") : hex;
   if (!/^[\da-f]{6}$/i.test(expanded)) return "#171717";

@@ -10,6 +10,8 @@ import type {
 import type { Profile } from "@meticulous-home/espresso-profile";
 import { useMachine } from "../contexts/MachineProvider";
 import { errorMessage } from "../api/api";
+import { deletePourOverProfile, fetchPourOverProfiles } from "../api/pourOver";
+import { isPourOverProfile, type PourOverProfile } from "../lib/pourOver";
 
 // The backend answers some failures with 200 and { error, description }.
 const unwrap = async <T>(
@@ -33,7 +35,11 @@ export type MachineSettings = Settings & {
   [key: string]: unknown;
 };
 
-export type MachineInfo = DeviceInfo & { [key: string]: unknown };
+export type MachineInfo = DeviceInfo & {
+  pour_over_profiles_supported?: boolean;
+  pour_over_profile_schema_version?: number | null;
+  [key: string]: unknown;
+};
 
 // Machine actions accepted by /api/v1/action/{action}. "abort" ends a profile
 // the way the dial does (retracts once past heating); "stop" cuts heater and
@@ -56,6 +62,16 @@ export const useProfiles = () => {
   return useQuery({
     queryKey: [machineUrl, "profiles"],
     queryFn: () => unwrap<Profile[]>(api.fetchAllProfiles()),
+    staleTime: 30_000,
+  });
+};
+
+export const usePourOverProfiles = (enabled = true) => {
+  const { machineUrl } = useMachine();
+  return useQuery({
+    queryKey: [machineUrl, "pour-over-profiles"],
+    queryFn: () => fetchPourOverProfiles(machineUrl),
+    enabled,
     staleTime: 30_000,
   });
 };
@@ -122,8 +138,28 @@ export const useSaveProfile = () => {
   const { api, machineUrl } = useMachine();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (profile: Profile) => unwrap(api.saveProfile(profile)),
+    mutationFn: (profile: Profile | PourOverProfile) =>
+      unwrap(api.saveProfile(profile as Profile)),
+    onSettled: (_data, _error, profile) => {
+      if (isPourOverProfile(profile)) {
+        queryClient.invalidateQueries({
+          queryKey: [machineUrl, "pour-over-profiles"],
+        });
+      } else {
+        queryClient.invalidateQueries({ queryKey: [machineUrl, "profiles"] });
+      }
+    },
+  });
+};
+
+export const useDeletePourOverProfile = () => {
+  const { machineUrl } = useMachine();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deletePourOverProfile(machineUrl, id),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: [machineUrl, "profiles"] }),
+      queryClient.invalidateQueries({
+        queryKey: [machineUrl, "pour-over-profiles"],
+      }),
   });
 };
