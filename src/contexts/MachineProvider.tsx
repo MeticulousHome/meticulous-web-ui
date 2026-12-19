@@ -73,9 +73,24 @@ export const MachineProvider = ({
       live.pushHeaterStatus(remaining),
     );
     // Profile saved, deleted, loaded or reordered on the machine.
-    socket.on("profile", () => {
-      queryClient.invalidateQueries({ queryKey: [machineUrl, "profiles"] });
-      queryClient.invalidateQueries({ queryKey: [machineUrl, "settings"] });
+    socket.on("profile", (payload: unknown) => {
+      const brewType =
+        payload && typeof payload === "object"
+          ? (payload as { brew_type?: unknown }).brew_type
+          : undefined;
+      if (brewType === "pour_over") {
+        queryClient.invalidateQueries({
+          queryKey: [machineUrl, "pour-over-profiles"],
+        });
+      } else {
+        queryClient.invalidateQueries({ queryKey: [machineUrl, "profiles"] });
+        queryClient.invalidateQueries({ queryKey: [machineUrl, "settings"] });
+        if (brewType === undefined) {
+          queryClient.invalidateQueries({
+            queryKey: [machineUrl, "pour-over-profiles"],
+          });
+        }
+      }
     });
     socket.on("settings", () =>
       queryClient.invalidateQueries({ queryKey: [machineUrl, "settings"] }),

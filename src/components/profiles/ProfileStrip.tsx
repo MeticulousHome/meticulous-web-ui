@@ -2,6 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { useMachine } from "../../contexts/MachineProvider";
 import { useDragScroll } from "../../hooks/useDragScroll";
+import { useDeviceInfo, usePourOverProfiles } from "../../hooks/useMachineData";
+import type { PourOverProfile, ProfileBrewType } from "../../lib/pourOver";
+import { Segmented } from "../ui/Segmented";
+import { PourOverProfileCard } from "./PourOverProfileCard";
 import { ProfileCard } from "./ProfileCard";
 import { ProfileImportButton } from "./ProfileImportButton";
 import { useOrderedProfiles } from "./useOrderedProfiles";
@@ -18,32 +22,65 @@ const memory: {
   loadedId?: string;
 } = {};
 
-export const ProfileStrip = ({ onViewAll }: { onViewAll: () => void }) => {
+export const ProfileStrip = ({
+  tab,
+  onTabChange,
+  onViewAll,
+  onInspectPourOver,
+  onRequestDeletePourOver,
+}: {
+  tab: ProfileBrewType;
+  onTabChange: (tab: ProfileBrewType) => void;
+  onViewAll: () => void;
+  onInspectPourOver: (profile: PourOverProfile) => void;
+  onRequestDeletePourOver?: (profile: PourOverProfile) => void;
+}) => {
   const { machineUrl } = useMachine();
+  const { data: info } = useDeviceInfo();
+  const pourOverSupported = !!info?.pour_over_profiles_supported;
+  const activeTab: ProfileBrewType = pourOverSupported ? tab : "espresso";
   const { profiles, selected, loaded, isLoading, error } = useOrderedProfiles();
+  const pourOver = usePourOverProfiles(pourOverSupported);
+  const pourOverProfiles = pourOver.data ?? [];
   const { choose } = useProfileSelection();
   const stripRef = useRef<HTMLDivElement>(null);
   const hasProfiles = profiles.length > 0;
   const loadedId = loaded?.id;
-  useDragScroll(stripRef, ITEM_SELECTOR, !error);
+  const activeError = activeTab === "pour_over" ? pourOver.error : error;
+  const activeLoading =
+    activeTab === "pour_over" ? pourOver.isLoading : isLoading;
+  const activeCount =
+    activeTab === "pour_over" ? pourOverProfiles.length : profiles.length;
+  useDragScroll(stripRef, ITEM_SELECTOR, !activeError);
 
-  // Save the position as the tab unmounts. A layout cleanup still runs with
-  // the strip attached, so scrollLeft is real (a passive cleanup reads 0).
+  // Save the espresso strip position as the tab unmounts. A layout cleanup
+  // still runs with the strip attached, so scrollLeft is real (a passive
+  // cleanup reads 0).
   useLayoutEffect(() => {
     const strip = stripRef.current;
     return () => {
-      if (strip && memory.machineUrl === machineUrl) {
+      if (
+        strip &&
+        activeTab === "espresso" &&
+        memory.machineUrl === machineUrl
+      ) {
         memory.left = strip.scrollLeft;
       }
     };
-  }, [machineUrl]);
+  }, [machineUrl, activeTab]);
 
-  // Before paint: put the strip back where it was. Bring the loaded profile
-  // to the front only the first time, or when the machine loads another one
-  // (never on a click here, which would move the card away from the pointer).
+  // Before paint: put the espresso strip back where it was. Bring the loaded
+  // profile to the front only the first time, or when the machine loads
+  // another one (never on a click here, which would move the card away from
+  // the pointer). When switching to Pour over, start at the beginning.
   useLayoutEffect(() => {
     const strip = stripRef.current;
-    if (!strip || !hasProfiles) return;
+    if (!strip) return;
+    if (activeTab === "pour_over") {
+      strip.scrollLeft = 0;
+      return;
+    }
+    if (!hasProfiles) return;
     const sameMachine = memory.machineUrl === machineUrl;
     memory.machineUrl = machineUrl;
     if (loadedId && (!sameMachine || memory.loadedId !== loadedId)) {
@@ -57,37 +94,72 @@ export const ProfileStrip = ({ onViewAll }: { onViewAll: () => void }) => {
     } else if (sameMachine && memory.left !== undefined) {
       strip.scrollLeft = memory.left;
     }
-  }, [loadedId, hasProfiles, machineUrl]);
+  }, [loadedId, hasProfiles, machineUrl, activeTab]);
 
   return (
     <section aria-labelledby="profiles-heading">
-      <div className="mb-3 flex items-end justify-between">
-        <h2 id="profiles-heading" className="text-xl text-ink">
-          Profiles
-        </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="profiles-heading" className="text-xl text-ink">
+            Profiles
+          </h2>
+          {pourOverSupported && (
+            <Segmented
+              size="sm"
+              label="Profile type"
+              value={activeTab}
+              onChange={onTabChange}
+              options={[
+                {
+                  value: "espresso",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      Espresso
+                      {profiles.length > 0 && (
+                        <span className="text-ink-3">{profiles.length}</span>
+                      )}
+                    </span>
+                  ),
+                },
+                {
+                  value: "pour_over",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      Pour over
+                      {pourOverProfiles.length > 0 && (
+                        <span className="text-ink-3">
+                          {pourOverProfiles.length}
+                        </span>
+                      )}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </div>
         <button
           type="button"
           onClick={onViewAll}
           className="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-ink-2 hover:text-ink"
         >
           View all
-          {profiles.length > 0 && (
-            <span className="text-ink-3">{profiles.length}</span>
-          )}
+          {activeCount > 0 && <span className="text-ink-3">{activeCount}</span>}
           <ChevronRight size={16} />
         </button>
       </div>
 
-      {error ? (
+      {activeError ? (
         <p className="rounded-xl border border-line bg-surface p-6 text-sm text-ink-2">
-          Couldn’t read the profiles: {error.message}
+          Couldn’t read the {activeTab === "pour_over" ? "pour-over " : ""}
+          profiles: {activeError.message}
         </p>
       ) : (
         <div
           ref={stripRef}
           className="no-scrollbar relative -mx-4 flex cursor-grab snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3 select-none data-[dragging=true]:cursor-grabbing sm:-mx-8 sm:scroll-px-8 sm:px-8 [&[data-dragging=true]_*]:cursor-grabbing"
         >
-          {isLoading
+          {activeLoading
             ? Array.from({ length: 5 }, (_, index) => (
                 <div
                   key={index}
@@ -97,19 +169,36 @@ export const ProfileStrip = ({ onViewAll }: { onViewAll: () => void }) => {
                   <div className="mx-1.5 my-4 h-3 w-24 rounded bg-raised" />
                 </div>
               ))
-            : profiles.map((profile) => (
-                <ProfileCard
-                  key={profile.id}
-                  profile={profile}
-                  selected={profile.id === selected?.id}
-                  loaded={profile.id === loaded?.id}
-                  onSelect={(choice) => choose(choice.id)}
-                  className={`${CARD_WIDTH} shrink-0 snap-start`}
-                />
-              ))}
+            : activeTab === "pour_over"
+              ? pourOverProfiles.map((profile) => (
+                  <PourOverProfileCard
+                    key={profile.id}
+                    profile={profile}
+                    onInspect={onInspectPourOver}
+                    onRequestDelete={onRequestDeletePourOver}
+                    className={`${CARD_WIDTH} shrink-0 snap-start`}
+                  />
+                ))
+              : profiles.map((profile) => (
+                  <ProfileCard
+                    key={profile.id}
+                    profile={profile}
+                    selected={profile.id === selected?.id}
+                    loaded={profile.id === loaded?.id}
+                    onSelect={(choice) => choose(choice.id)}
+                    className={`${CARD_WIDTH} shrink-0 snap-start`}
+                  />
+                ))}
           <ProfileImportButton
             className={`${CARD_WIDTH} flex min-h-[176px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong text-ink-2 transition-colors hover:bg-surface hover:text-ink`}
             label="Add a profile from a JSON file"
+            onSaved={(brewType) => {
+              if (brewType === "pour_over" && pourOverSupported) {
+                onTabChange("pour_over");
+              } else {
+                onTabChange("espresso");
+              }
+            }}
             data-strip-item
           >
             <Plus size={22} strokeWidth={1.5} />
