@@ -21,13 +21,23 @@ interface LiveSensorChartProps {
 const bufferFor = (live: LiveStore, series: SensorSeries) =>
   series.source === "status" ? live.statusBuffer : live.sensorBuffer;
 
-// Colors follow each series' slot in the chart; a target shares the color of
-// the series it targets and is drawn dashed.
+// Colors follow semantic metric tokens when set, otherwise explicit or
+// sequential palette slots; a target shares the color of its target series.
 const seriesColors = (def: SensorChartDef, colors: ChartColors) => {
   const byKey = new Map<string, string>();
   let slot = 0;
   def.series.forEach((series) => {
-    if (!series.targetOf) byKey.set(series.key, colors.series[slot++ % 8]);
+    if (series.targetOf) return;
+    if (series.metricColor) {
+      byKey.set(series.key, colors.metrics[series.metricColor]);
+    } else if (series.colorSlot !== undefined) {
+      byKey.set(
+        series.key,
+        colors.series[series.colorSlot % colors.series.length],
+      );
+    } else {
+      byKey.set(series.key, colors.series[slot++ % colors.series.length]);
+    }
   });
   return def.series.map(
     (series) => byKey.get(series.targetOf ?? series.key) ?? colors.ink3,
