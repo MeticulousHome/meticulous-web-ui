@@ -13,27 +13,41 @@ import {
   formatValue,
   tooltipStyle,
   useEChart,
+  type MetricColorKey,
 } from "../charts/echarts";
 
-type Metric = "pressure" | "weight" | "gravimetric_flow";
+type Metric = "pressure" | "flow" | "weight" | "gravimetric_flow";
 
-// Same color slots as the Extraction chart on the Sensors tab, so each
-// quantity keeps its color across the app. Pressure and grav. flow share the
-// left axis; weight, with its larger range, has the right one.
+// Same semantic metric colors as the Extraction chart on the Sensors tab,
+// Meticulous Community, and Mobile Companion. Pressure, flow and grav. flow
+// share the left axis; weight, with its larger range, has the right one.
 const SERIES: {
   key: Metric;
   label: string;
   unit: string;
-  slot: number;
+  colorKey: MetricColorKey;
   axis: 0 | 1;
 }[] = [
-  { key: "pressure", label: "Pressure", unit: "bar", slot: 0, axis: 0 },
-  { key: "weight", label: "Weight", unit: "g", slot: 2, axis: 1 },
+  {
+    key: "pressure",
+    label: "Pressure",
+    unit: "bar",
+    colorKey: "pressure",
+    axis: 0,
+  },
+  {
+    key: "flow",
+    label: "Flow",
+    unit: "ml/s",
+    colorKey: "flow",
+    axis: 0,
+  },
+  { key: "weight", label: "Weight", unit: "g", colorKey: "weight", axis: 1 },
   {
     key: "gravimetric_flow",
     label: "Grav. flow",
     unit: "g/s",
-    slot: 3,
+    colorKey: "gravflow",
     axis: 0,
   },
 ];
@@ -70,6 +84,7 @@ export const ShotChart = () => {
       (lastShot.data?.data ?? []).map((point) => ({
         time: point.time / 1000,
         pressure: toNumber(point.shot.pressure),
+        flow: toNumber(point.shot.flow),
         weight: toNumber(point.shot.weight),
         gravimetric_flow: toNumber(point.shot.gravimetric_flow),
       })),
@@ -148,7 +163,7 @@ export const ShotChart = () => {
           },
         },
         yAxis: [
-          yAxis(LEFT_FLOOR, "bar · g/s", "left", LEFT_STEP),
+          yAxis(LEFT_FLOOR, "bar · ml/s · g/s", "left", LEFT_STEP),
           yAxis(RIGHT_FLOOR, "g", "right"),
         ],
         tooltip: {
@@ -168,14 +183,14 @@ export const ShotChart = () => {
             const rows = lines
               .map(({ seriesId, value }) => {
                 const series = SERIES.find((item) => item.key === seriesId)!;
-                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:2px;border-radius:2px;background:${colors.series[series.slot]}"></span>${series.label}</span><span>${formatValue(value[1])} ${series.unit}</span></div>`;
+                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:2px;border-radius:2px;background:${colors.metrics[series.colorKey]}"></span>${series.label}</span><span>${formatValue(value[1])} ${series.unit}</span></div>`;
               })
               .join("");
             return `<div style="color:${colors.ink3};margin-bottom:4px">${formatValue(lines[0].value[0])} s</div>${rows}`;
           },
         },
         series: visible.flatMap((series) => {
-          const color = colors.series[series.slot];
+          const color = colors.metrics[series.colorKey];
           const data = points.map((point) => [point.time, point[series.key]]);
           const last = data[data.length - 1];
           return [
@@ -266,7 +281,7 @@ export const ShotChart = () => {
                   <span
                     className="h-0.5 w-3 shrink-0 rounded-full"
                     style={{
-                      background: `var(--s${series.slot + 1})`,
+                      background: `var(--metric-${series.colorKey})`,
                       opacity: on ? 1 : 0.35,
                     }}
                   />
