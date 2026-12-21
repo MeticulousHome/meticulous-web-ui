@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Profile } from "@meticulous-home/espresso-profile";
-import { Download, Ellipsis } from "lucide-react";
+import { Download, Ellipsis, Pencil } from "lucide-react";
 import { profileImageUrl } from "../../api/api";
 import { useMachine } from "../../contexts/MachineProvider";
 import { saveJson } from "../../lib/download";
@@ -13,6 +13,7 @@ interface ProfileCardProps {
   // Loaded on the machine right now.
   loaded?: boolean;
   onSelect: (profile: Profile) => void;
+  onEdit?: (profile: Profile) => void;
   className?: string;
 }
 
@@ -82,6 +83,7 @@ export const ProfileCard = ({
   selected,
   loaded,
   onSelect,
+  onEdit,
   className = "",
 }: ProfileCardProps) => (
   <div
@@ -131,6 +133,15 @@ export const ProfileCard = ({
             : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         }`}
         items={[
+          ...(onEdit
+            ? [
+                {
+                  label: "Edit profile",
+                  icon: <Pencil size={14} />,
+                  onSelect: () => onEdit(profile),
+                },
+              ]
+            : []),
           {
             label: "Download JSON",
             icon: <Download size={14} />,

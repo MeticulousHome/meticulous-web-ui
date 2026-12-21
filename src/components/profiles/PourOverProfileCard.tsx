@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Ellipsis, Eye, Trash2 } from "lucide-react";
+import { Download, Ellipsis, Eye, Pencil, Trash2 } from "lucide-react";
 import { fetchPourOverProfile } from "../../api/pourOver";
 import { useMachine } from "../../contexts/MachineProvider";
 import { saveJson } from "../../lib/download";
@@ -18,6 +18,7 @@ import { accentForeground } from "./ProfileCard";
 interface PourOverProfileCardProps {
   profile: PourOverProfile;
   onInspect: (profile: PourOverProfile) => void;
+  onEdit?: (profile: PourOverProfile) => void;
   onRequestDelete?: (profile: PourOverProfile) => void;
   className?: string;
 }
@@ -111,6 +112,7 @@ export const PourOverArt = ({
 export const PourOverProfileCard = ({
   profile,
   onInspect,
+  onEdit,
   onRequestDelete,
   className = "",
 }: PourOverProfileCardProps) => {
@@ -134,6 +136,15 @@ export const PourOverProfileCard = ({
   };
 
   const menuItems = [
+    ...(onEdit
+      ? [
+          {
+            label: "Edit profile",
+            icon: <Pencil size={14} />,
+            onSelect: () => onEdit(profile),
+          },
+        ]
+      : []),
     {
       label: "View recipe",
       icon: <Eye size={14} />,

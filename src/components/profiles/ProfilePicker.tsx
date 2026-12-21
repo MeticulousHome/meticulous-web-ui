@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Upload } from "lucide-react";
+import type { Profile } from "@meticulous-home/espresso-profile";
+import { Plus, Search, Upload } from "lucide-react";
 import { useDeviceInfo, usePourOverProfiles } from "../../hooks/useMachineData";
 import {
   filterPourOverProfiles,
@@ -21,12 +22,18 @@ export const ProfilePicker = ({
   onClose,
   onInspectPourOver,
   onRequestDeletePourOver,
+  onEditEspresso,
+  onEditPourOver,
+  onCreateProfile,
 }: {
   open: boolean;
   initialTab?: ProfileBrewType;
   onClose: () => void;
   onInspectPourOver: (profile: PourOverProfile) => void;
   onRequestDeletePourOver?: (profile: PourOverProfile) => void;
+  onEditEspresso?: (profile: Profile) => void;
+  onEditPourOver?: (profile: PourOverProfile) => void;
+  onCreateProfile?: (tab: ProfileBrewType) => void;
 }) => {
   const { data: info } = useDeviceInfo();
   const pourOverSupported = !!info?.pour_over_profiles_supported;
@@ -84,19 +91,34 @@ export const ProfilePicker = ({
       title="Profiles"
       description={description}
       footer={
-        <ProfileImportButton
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-raised px-4 text-sm text-ink hover:bg-raised-hover"
-          onSaved={(brewType) => {
-            if (brewType === "pour_over" && pourOverSupported) {
-              setTab("pour_over");
-            } else {
-              setTab("espresso");
-            }
-          }}
-        >
-          <Upload size={16} />
-          Import JSON
-        </ProfileImportButton>
+        <>
+          {onCreateProfile && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onCreateProfile(activeTab);
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm text-canvas transition-opacity hover:opacity-90"
+            >
+              <Plus size={16} />
+              Create profile
+            </button>
+          )}
+          <ProfileImportButton
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-raised px-4 text-sm text-ink hover:bg-raised-hover"
+            onSaved={(brewType) => {
+              if (brewType === "pour_over" && pourOverSupported) {
+                setTab("pour_over");
+              } else {
+                setTab("espresso");
+              }
+            }}
+          >
+            <Upload size={16} />
+            Import JSON
+          </ProfileImportButton>
+        </>
       }
     >
       <div className="sticky top-0 z-10 -mx-6 mb-4 flex flex-wrap items-center gap-3 bg-surface px-6 pb-2">
@@ -172,6 +194,14 @@ export const ProfilePicker = ({
                 onClose();
                 onInspectPourOver(choice);
               }}
+              onEdit={
+                onEditPourOver
+                  ? (choice) => {
+                      onClose();
+                      onEditPourOver(choice);
+                    }
+                  : undefined
+              }
               onRequestDelete={
                 onRequestDeletePourOver
                   ? (choice) => {
@@ -195,6 +225,14 @@ export const ProfilePicker = ({
                 choose(choice.id);
                 onClose();
               }}
+              onEdit={
+                onEditEspresso
+                  ? (choice) => {
+                      onClose();
+                      onEditEspresso(choice);
+                    }
+                  : undefined
+              }
             />
           ))}
         </div>

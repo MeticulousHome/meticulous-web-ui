@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import type { Profile } from "@meticulous-home/espresso-profile";
+import { ChevronRight, Pencil, Plus } from "lucide-react";
 import { useMachine } from "../../contexts/MachineProvider";
 import { useDragScroll } from "../../hooks/useDragScroll";
 import { useDeviceInfo, usePourOverProfiles } from "../../hooks/useMachineData";
@@ -28,12 +29,18 @@ export const ProfileStrip = ({
   onViewAll,
   onInspectPourOver,
   onRequestDeletePourOver,
+  onEditEspresso,
+  onEditPourOver,
+  onCreateProfile,
 }: {
   tab: ProfileBrewType;
   onTabChange: (tab: ProfileBrewType) => void;
   onViewAll: () => void;
   onInspectPourOver: (profile: PourOverProfile) => void;
   onRequestDeletePourOver?: (profile: PourOverProfile) => void;
+  onEditEspresso?: (profile: Profile) => void;
+  onEditPourOver?: (profile: PourOverProfile) => void;
+  onCreateProfile?: (tab: ProfileBrewType) => void;
 }) => {
   const { machineUrl } = useMachine();
   const { data: info } = useDeviceInfo();
@@ -175,6 +182,7 @@ export const ProfileStrip = ({
                     key={profile.id}
                     profile={profile}
                     onInspect={onInspectPourOver}
+                    onEdit={onEditPourOver}
                     onRequestDelete={onRequestDeletePourOver}
                     className={`${CARD_WIDTH} shrink-0 snap-start`}
                   />
@@ -186,9 +194,24 @@ export const ProfileStrip = ({
                     selected={profile.id === selected?.id}
                     loaded={profile.id === loaded?.id}
                     onSelect={(choice) => choose(choice.id)}
+                    onEdit={onEditEspresso}
                     className={`${CARD_WIDTH} shrink-0 snap-start`}
                   />
                 ))}
+          {onCreateProfile && (
+            <button
+              type="button"
+              onClick={() => onCreateProfile(activeTab)}
+              data-strip-item
+              className={`${CARD_WIDTH} flex min-h-[176px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong text-ink-2 transition-colors hover:bg-surface hover:text-ink`}
+            >
+              <Pencil size={20} strokeWidth={1.5} />
+              <span className="text-[15px]">Create profile</span>
+              <span className="text-xs text-ink-3">
+                {activeTab === "pour_over" ? "Pour over" : "Espresso"}
+              </span>
+            </button>
+          )}
           <ProfileImportButton
             className={`${CARD_WIDTH} flex min-h-[176px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong text-ink-2 transition-colors hover:bg-surface hover:text-ink`}
             label="Add a profile from a JSON file"
