@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Profile } from "@meticulous-home/espresso-profile";
-import { Download, Ellipsis } from "lucide-react";
+import { Download, Ellipsis, Pencil } from "lucide-react";
 import { profileImageUrl } from "../../api/api";
 import { useMachine } from "../../contexts/MachineProvider";
 import { saveJson } from "../../lib/download";
@@ -13,6 +13,7 @@ interface ProfileCardProps {
   // Loaded on the machine right now.
   loaded?: boolean;
   onSelect: (profile: Profile) => void;
+  onEdit?: (profile: Profile) => void;
   className?: string;
 }
 
@@ -62,7 +63,8 @@ export const ProfileArt = ({
 };
 
 // Choose the higher-contrast foreground for the profile's hex accent color.
-const accentForeground = (accent: string) => {
+// eslint-disable-next-line react-refresh/only-export-components
+export const accentForeground = (accent: string) => {
   const hex = accent.replace(/^#/, "");
   const expanded = hex.length === 3 ? hex.replace(/./g, "$&$&") : hex;
   if (!/^[\da-f]{6}$/i.test(expanded)) return "#171717";
@@ -81,6 +83,7 @@ export const ProfileCard = ({
   selected,
   loaded,
   onSelect,
+  onEdit,
   className = "",
 }: ProfileCardProps) => (
   <div
@@ -130,6 +133,15 @@ export const ProfileCard = ({
             : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         }`}
         items={[
+          ...(onEdit
+            ? [
+                {
+                  label: "Edit profile",
+                  icon: <Pencil size={14} />,
+                  onSelect: () => onEdit(profile),
+                },
+              ]
+            : []),
           {
             label: "Download JSON",
             icon: <Download size={14} />,
