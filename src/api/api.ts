@@ -1,4 +1,5 @@
 import Api from "@meticulous-home/espresso-api";
+import { formatApiErrorData } from "../lib/pourOver";
 
 // Which machine the UI talks to. A production build is served by the machine
 // and always talks to it: the page's own origin. Only the dev server lets you
@@ -101,16 +102,8 @@ export const profileImageUrl = (machineUrl: string, image?: string) => {
 export const errorMessage = (error: unknown, fallback = "Request failed") => {
   if (typeof error === "object" && error !== null) {
     const response = (error as { response?: { data?: unknown } }).response;
-    const data = response?.data;
-    if (data && typeof data === "object") {
-      const {
-        error: code,
-        description,
-        message,
-      } = data as Record<string, unknown>;
-      const text = description ?? message ?? code;
-      if (typeof text === "string" && text) return text;
-    }
+    const formatted = formatApiErrorData(response?.data);
+    if (formatted) return formatted;
     const message = (error as { message?: unknown }).message;
     if (typeof message === "string" && message) return message;
   }

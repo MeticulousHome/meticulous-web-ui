@@ -18,6 +18,8 @@ import { ShotControls } from "../components/machine/ShotControls";
 import { ShotChart } from "../components/machine/ShotChart";
 import { ProfileStrip } from "../components/profiles/ProfileStrip";
 import { ProfilePicker } from "../components/profiles/ProfilePicker";
+import { PourOverProfileDialog } from "../components/profiles/PourOverProfileDialog";
+import type { PourOverProfile, ProfileBrewType } from "../lib/pourOver";
 
 // three.js and the model load in their own chunk, after the page. If the
 // chunk can't load, the still simply stays.
@@ -89,8 +91,19 @@ const useRefreshLastShotAfterShot = () => {
 };
 
 export const MachinePage = () => {
+  const [profileTab, setProfileTab] = useState<ProfileBrewType>("espresso");
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<ProfileBrewType>("espresso");
+  const [inspectedPourOver, setInspectedPourOver] = useState<{
+    profile: PourOverProfile;
+    confirmDelete?: boolean;
+  } | null>(null);
   useRefreshLastShotAfterShot();
+
+  const openPicker = (tab: ProfileBrewType) => {
+    setPickerTab(tab);
+    setPickerOpen(true);
+  };
 
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-10 px-4 pt-6 pb-12 sm:px-8 lg:pt-10">
@@ -101,12 +114,33 @@ export const MachinePage = () => {
           <StatusTiles />
           <ActionGrid />
           <div className="h-px bg-line" />
-          <ShotControls onPickProfile={() => setPickerOpen(true)} />
+          <ShotControls onPickProfile={() => openPicker("espresso")} />
           <ShotChart />
         </div>
       </div>
-      <ProfileStrip onViewAll={() => setPickerOpen(true)} />
-      <ProfilePicker open={pickerOpen} onClose={() => setPickerOpen(false)} />
+      <ProfileStrip
+        tab={profileTab}
+        onTabChange={setProfileTab}
+        onViewAll={() => openPicker(profileTab)}
+        onInspectPourOver={(profile) => setInspectedPourOver({ profile })}
+        onRequestDeletePourOver={(profile) =>
+          setInspectedPourOver({ profile, confirmDelete: true })
+        }
+      />
+      <ProfilePicker
+        open={pickerOpen}
+        initialTab={pickerTab}
+        onClose={() => setPickerOpen(false)}
+        onInspectPourOver={(profile) => setInspectedPourOver({ profile })}
+        onRequestDeletePourOver={(profile) =>
+          setInspectedPourOver({ profile, confirmDelete: true })
+        }
+      />
+      <PourOverProfileDialog
+        profile={inspectedPourOver?.profile ?? null}
+        initialConfirmDelete={inspectedPourOver?.confirmDelete ?? false}
+        onClose={() => setInspectedPourOver(null)}
+      />
     </div>
   );
 };
