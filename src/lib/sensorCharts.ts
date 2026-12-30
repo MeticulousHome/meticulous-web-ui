@@ -6,6 +6,12 @@
 // w_stat (a boolean, shown in the raw readings table).
 
 export type SeriesSource = "status" | "sensors";
+export type MetricColorKey =
+  | "pressure"
+  | "flow"
+  | "weight"
+  | "gravflow"
+  | "temperature";
 
 export interface SensorSeries {
   key: string;
@@ -13,6 +19,9 @@ export interface SensorSeries {
   label: string;
   unit: string;
   axis: "left" | "right";
+  // Semantic metric color (aligned with Community & Companion) or explicit palette slot.
+  metricColor?: MetricColorKey;
+  colorSlot?: number;
   // Hidden until switched on from the legend.
   hidden?: boolean;
   // A setpoint drawn dashed in the color of the series it targets.
@@ -47,6 +56,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Pressure",
         unit: "bar",
         axis: "left",
+        metricColor: "pressure",
       },
       {
         key: "flow",
@@ -54,6 +64,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Flow",
         unit: "ml/s",
         axis: "left",
+        metricColor: "flow",
       },
       {
         key: "weight",
@@ -61,6 +72,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Weight",
         unit: "g",
         axis: "right",
+        metricColor: "weight",
       },
       {
         key: "gravimetric_flow",
@@ -68,6 +80,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Grav. flow",
         unit: "g/s",
         axis: "right",
+        metricColor: "gravflow",
       },
       {
         key: "setpoint_pressure",
@@ -93,6 +106,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Weight prediction",
         unit: "g",
         axis: "right",
+        colorSlot: 6,
         hidden: true,
       },
     ],
@@ -136,6 +150,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Tube",
         unit: "°C",
         axis: "left",
+        metricColor: "temperature",
       },
       {
         key: "setpoint_temperature",
@@ -159,6 +174,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "External 1",
         unit: "°C",
         axis: "right",
+        metricColor: "temperature",
       },
       {
         key: "t_ext_2",
@@ -166,6 +182,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "External 2",
         unit: "°C",
         axis: "right",
+        colorSlot: 1,
       },
       {
         key: "bh_pwr",
@@ -173,6 +190,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Heater power",
         unit: "%",
         axis: "right",
+        colorSlot: 0,
       },
       {
         key: "bh_cur",
@@ -180,6 +198,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Heater current",
         unit: "A",
         axis: "left",
+        colorSlot: 6,
         digits: 2,
       },
     ],
@@ -281,6 +300,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Pressure",
         unit: "bar",
         axis: "left",
+        metricColor: "pressure",
       },
       {
         key: "t_motor_temp",
@@ -288,6 +308,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Motor temp",
         unit: "°C",
         axis: "right",
+        metricColor: "temperature",
       },
       {
         key: "motor_temp",
@@ -295,6 +316,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "Cup temp",
         unit: "°C",
         axis: "right",
+        colorSlot: 1,
       },
       {
         key: "lam_temp",
@@ -302,6 +324,7 @@ export const SENSOR_CHARTS: SensorChartDef[] = [
         label: "LAM temp",
         unit: "°C",
         axis: "right",
+        colorSlot: 0,
       },
     ],
   },

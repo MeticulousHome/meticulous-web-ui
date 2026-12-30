@@ -43,6 +43,13 @@ export const useEChart = (ref: RefObject<HTMLDivElement | null>) => {
   return chart;
 };
 
+export type MetricColorKey =
+  | "pressure"
+  | "flow"
+  | "weight"
+  | "gravflow"
+  | "temperature";
+
 // Concrete colors for the current theme (ECharts draws on a canvas and can't
 // read CSS variables itself).
 export const chartColors = () => ({
@@ -54,6 +61,13 @@ export const chartColors = () => ({
   ink3: cssVar("--ink-3"),
   line: cssVar("--line"),
   series: [1, 2, 3, 4, 5, 6, 7, 8].map((slot) => cssVar(`--s${slot}`)),
+  metrics: {
+    pressure: cssVar("--metric-pressure"),
+    flow: cssVar("--metric-flow"),
+    weight: cssVar("--metric-weight"),
+    gravflow: cssVar("--metric-gravflow"),
+    temperature: cssVar("--metric-temperature"),
+  } satisfies Record<MetricColorKey, string>,
 });
 
 export type ChartColors = ReturnType<typeof chartColors>;

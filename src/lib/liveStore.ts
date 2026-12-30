@@ -105,6 +105,7 @@ export class SeriesBuffer {
 export interface ShotPoint {
   time: number; // seconds into the shot
   pressure: number;
+  flow: number;
   weight: number;
   gravimetric_flow: number;
 }
@@ -159,6 +160,7 @@ export class LiveStore {
       this.liveShot.push({
         time: status.time / 1000,
         pressure: toNumber(status.sensors.p),
+        flow: toNumber(status.sensors.f),
         weight: toNumber(status.sensors.w),
         gravimetric_flow: toNumber(status.sensors.g),
       });
