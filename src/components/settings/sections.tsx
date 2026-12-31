@@ -343,18 +343,6 @@ export const SystemSection = () => {
         label="SSH"
         description="Allow SSH logins to the machine."
       />
-      {data && "usb_mode" in data && (
-        <SelectSetting
-          settingKey="usb_mode"
-          label="USB mode"
-          description="How the machine’s USB port behaves."
-          options={[
-            { value: "host", label: "Host (drives, accessories)" },
-            { value: "client", label: "Client (network over USB)" },
-            { value: "dual_role", label: "Dual role" },
-          ]}
-        />
-      )}
       {data && "report_contact_mail" in data && (
         <TextSetting
           settingKey="report_contact_mail"
@@ -384,7 +372,8 @@ export const SystemSection = () => {
   );
 };
 
-// Keys with their own control in the sections above.
+// Keys with their own control in the sections above, or intentionally hidden
+// from Settings (such as usb_mode) so they do not appear under Advanced.
 const DEDICATED_KEYS = new Set([
   "enable_sounds",
   "auto_start_shot",
