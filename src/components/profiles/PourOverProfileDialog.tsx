@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Pencil, Trash2 } from "lucide-react";
 import { fetchPourOverProfile } from "../../api/pourOver";
 import { useMachine } from "../../contexts/MachineProvider";
 import { useDeletePourOverProfile } from "../../hooks/useMachineData";
@@ -21,6 +21,7 @@ import { PourOverArt } from "./PourOverProfileCard";
 interface PourOverProfileDialogProps {
   profile: PourOverProfile | null;
   initialConfirmDelete?: boolean;
+  onEdit?: (profile: PourOverProfile) => void;
   onClose: () => void;
 }
 
@@ -34,6 +35,7 @@ const StatTile = ({ label, value }: { label: string; value: string }) => (
 export const PourOverProfileDialog = ({
   profile,
   initialConfirmDelete = false,
+  onEdit,
   onClose,
 }: PourOverProfileDialogProps) => {
   const { machineUrl } = useMachine();
@@ -166,6 +168,18 @@ export const PourOverProfileDialog = ({
               )}
             </div>
             <div className="flex items-center gap-2">
+              {onEdit && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    onClose();
+                    onEdit(profile);
+                  }}
+                >
+                  <Pencil size={15} />
+                  Edit profile
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 loading={downloading}
